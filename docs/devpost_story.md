@@ -50,7 +50,7 @@ I'm careful with this result. Ten events is a small sample. Dry weeks are the ea
 - A caller in danger hears **"call 112"** in the first sentence.
 - **English, Hindi and Tamil** in one call, switched by voice or keypad.
 - **Risk you can audit**: every level comes with its evidence, and the rules are unit-tested.
-- **18 automated tests** covering the full ConversationRelay protocol with a scripted model: streaming and `last`, partial prompts, keypad presses, `end`, interruption repair and signature checks.
+- **22 automated tests** covering the full ConversationRelay protocol with a scripted model: streaming and `last`, partial prompts, keypad presses, `end`, interruption repair and signature checks.
 
 ## What I learned
 

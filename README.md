@@ -11,6 +11,8 @@ When a flood is coming, the people at most risk are often the least connected: n
 
 It runs on live open data (Open-Meteo weather and the GloFAS river model), so it works for any town, not just a demo list.
 
+▶️ **Demo video (2:32):** https://youtu.be/lStTPWIGc0s
+
 ![FloodLine live dashboard during a call](docs/images/dashboard.png)
 
 *The live dashboard during a call, replaying the week of Cyclone Michaung (Chennai, December 2023): the transcript on the left, every model and tool step with its timing, and the evidence behind the risk level on the right.*
@@ -89,7 +91,7 @@ You can put the whole hotline in replay mode (`FLOODLINE_AS_OF=2023-12-01`) to d
 
 ## Safety by design
 
-- **The emergency number comes first.** If the caller says someone is in danger, the agent gives 112 before anything else.
+- **The emergency number comes first, guaranteed by code.** If the caller's words signal danger (trapped, water inside the house, "help me", and the same in Hindi and Tamil), the *server* says "call 112 right now" before Gemini says anything. Asking the model to do this was not reliable enough: in testing it once opened with a replay notice instead.
 - **No improvised safety advice.** Safety steps come only from the `safety_advice` tool ([floodline/advice.py](floodline/advice.py)), and the system prompt forbids inventing them. This was a real failure in testing: Gemini once answered "what should my family do?" with its own tips. The prompt now routes every follow-up safety question back through the tool.
 - **No invented numbers.** Rain, river levels and risk come from tools. If data is missing, the agent says so ("river data unavailable; this answer uses rain only").
 - **Always "a forecast, follow IMD and your state authority".** FloodLine supports official warnings; it does not replace them.
@@ -131,7 +133,7 @@ Open `http://localhost:8080/dashboard?token=<DASHBOARD_TOKEN>` to watch the call
 pytest -q
 ```
 
-18 tests, no network: the IMD rain thresholds, the river percentiles, the safety rules, and the full ConversationRelay protocol with a scripted model (streamed tokens and `last`, tool calls, partial prompts ignored, DTMF language switch, `end`, interruption repair, and signature checks on `/twiml` and `/ws`).
+22 tests, no network: the IMD rain thresholds, the river percentiles, the safety rules, and the full ConversationRelay protocol with a scripted model (streamed tokens and `last`, tool calls, partial prompts ignored, DTMF language switch, `end`, interruption repair, and signature checks on `/twiml` and `/ws`).
 
 ## Project layout
 
