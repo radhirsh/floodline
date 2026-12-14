@@ -41,13 +41,14 @@ I'm careful with this result. Ten events is a small sample. Dry weeks are the ea
 ## Challenges I ran into
 
 - **Keeping the model from improvising safety advice.** In testing, Gemini once answered "what should my family do?" with its own tips. They sounded fine, but they weren't vetted. I changed the design so safety steps can *only* come from the `safety_advice` tool, and every follow-up question goes back through it.
+- **"Call 112" first, every time.** At first I asked the model to put the emergency number first. In testing it sometimes opened with something else, once with only a replay notice. A prompt is not a guarantee, so the server now listens for danger words itself (trapped, water inside the house, "help me", and the same in Hindi and Tamil) and says "call 112 right now" *before* Gemini answers. The dashboard marks every time this rule fires.
 - **Finding the right river.** The nearest river cell to a city is often a small stream. The grid scan fixed it.
 - **Free-tier limits.** Open-Meteo weights long history requests heavily, and my first backtest run silently lost river data to rate limits. Now FloodLine retries, and if river data is still missing it tells the caller ("this answer uses rain only") instead of pretending.
 - **Writing for the ear.** No lists, no symbols, numbers said as words, dates as weekdays, and the most urgent thing first.
 
 ## Accomplishments I'm proud of
 
-- A caller in danger hears **"call 112"** in the first sentence.
+- A caller in danger hears **"call 112"** in the first sentence, enforced by code, not by the prompt.
 - **English, Hindi and Tamil** in one call, switched by voice or keypad.
 - **Risk you can audit**: every level comes with its evidence, and the rules are unit-tested.
 - **22 automated tests** covering the full ConversationRelay protocol with a scripted model: streaming and `last`, partial prompts, keypad presses, `end`, interruption repair and signature checks.
