@@ -1,0 +1,357 @@
+{
+ "summary": {
+  "events": 10,
+  "flagged_moderate_or_worse": 10,
+  "control_false_alarms": 0
+ },
+ "rows": [
+  {
+   "event": "Chennai floods, Dec 2015",
+   "place": "Chennai, Tamil Nadu",
+   "flood_week": "2015-11-28",
+   "control_week": "2016-03-01",
+   "flood": {
+    "level": "high",
+    "score": 3,
+    "rain": 2,
+    "river": 3,
+    "wettest_mm": 57.9,
+    "wettest_day": "2015-12-02",
+    "river_peak": 269.4,
+    "river_typical": 3.3,
+    "reasons": [
+     "rather heavy rain forecast on 2015-12-02 (58 mm)",
+     "nearby river forecast to reach 269 cubic metres per second, against a typical 3"
+    ],
+    "river_note": null
+   },
+   "control": {
+    "level": "none",
+    "score": 0,
+    "rain": 0,
+    "river": 0,
+    "wettest_mm": 0.0,
+    "wettest_day": "2016-03-01",
+    "river_peak": 1.8,
+    "river_typical": 3.1,
+    "reasons": [
+     "no heavy rain and no unusual river levels in the forecast"
+    ],
+    "river_note": null
+   }
+  },
+  {
+   "event": "Kerala floods, Aug 2018",
+   "place": "Kochi, Kerala",
+   "flood_week": "2018-08-12",
+   "control_week": "2019-02-10",
+   "flood": {
+    "level": "severe",
+    "score": 4,
+    "rain": 3,
+    "river": 4,
+    "wettest_mm": 104.9,
+    "wettest_day": "2018-08-15",
+    "river_peak": 672.0,
+    "river_typical": 79.6,
+    "reasons": [
+     "heavy rain forecast on 2018-08-15 (105 mm)",
+     "nearby river forecast to reach 672 cubic metres per second, against a typical 80"
+    ],
+    "river_note": null
+   },
+   "control": {
+    "level": "none",
+    "score": 0,
+    "rain": 0,
+    "river": 0,
+    "wettest_mm": 12.6,
+    "wettest_day": "2019-02-10",
+    "river_peak": 18.9,
+    "river_typical": 79.0,
+    "reasons": [
+     "no heavy rain and no unusual river levels in the forecast"
+    ],
+    "river_note": null
+   }
+  },
+  {
+   "event": "Patna urban flood, Sep 2019",
+   "place": "Patna, Bihar",
+   "flood_week": "2019-09-25",
+   "control_week": "2020-02-01",
+   "flood": {
+    "level": "severe",
+    "score": 4,
+    "rain": 4,
+    "river": 3,
+    "wettest_mm": 147.5,
+    "wettest_day": "2019-09-28",
+    "river_peak": 45497.8,
+    "river_typical": 2499.3,
+    "reasons": [
+     "very heavy rain forecast on 2019-09-28 (148 mm)",
+     "nearby river forecast to reach 45498 cubic metres per second, against a typical 2499"
+    ],
+    "river_note": null
+   },
+   "control": {
+    "level": "none",
+    "score": 0,
+    "rain": 0,
+    "river": 0,
+    "wettest_mm": 0.0,
+    "wettest_day": "2020-02-01",
+    "river_peak": 2528.3,
+    "river_typical": 2611.2,
+    "reasons": [
+     "no heavy rain and no unusual river levels in the forecast"
+    ],
+    "river_note": null
+   }
+  },
+  {
+   "event": "Assam floods, Jun 2022",
+   "place": "Guwahati, Assam",
+   "flood_week": "2022-06-12",
+   "control_week": "2023-01-15",
+   "flood": {
+    "level": "high",
+    "score": 3,
+    "rain": 2,
+    "river": 3,
+    "wettest_mm": 71.9,
+    "wettest_day": "2022-06-17",
+    "river_peak": 53702.2,
+    "river_typical": 9570.9,
+    "reasons": [
+     "heavy rain forecast on 2022-06-17 (72 mm)",
+     "nearby river forecast to reach 53702 cubic metres per second, against a typical 9571"
+    ],
+    "river_note": null
+   },
+   "control": {
+    "level": "none",
+    "score": 0,
+    "rain": 0,
+    "river": 0,
+    "wettest_mm": 0.4,
+    "wettest_day": "2023-01-16",
+    "river_peak": 2617.2,
+    "river_typical": 9637.3,
+    "reasons": [
+     "no heavy rain and no unusual river levels in the forecast"
+    ],
+    "river_note": null
+   }
+  },
+  {
+   "event": "Silchar floods, Jun 2022",
+   "place": "Silchar, Assam",
+   "flood_week": "2022-06-15",
+   "control_week": "2023-01-15",
+   "flood": {
+    "level": "high",
+    "score": 3,
+    "rain": 3,
+    "river": 0,
+    "wettest_mm": 58.4,
+    "wettest_day": "2022-06-18",
+    "river_peak": 1302.2,
+    "river_typical": 573.1,
+    "reasons": [
+     "rather heavy rain forecast on 2022-06-18 (58 mm)"
+    ],
+    "river_note": null
+   },
+   "control": {
+    "level": "none",
+    "score": 0,
+    "rain": 0,
+    "river": 0,
+    "wettest_mm": 0.5,
+    "wettest_day": "2023-01-17",
+    "river_peak": 345.7,
+    "river_typical": 527.5,
+    "reasons": [
+     "no heavy rain and no unusual river levels in the forecast"
+    ],
+    "river_note": null
+   }
+  },
+  {
+   "event": "Bengaluru floods, Sep 2022",
+   "place": "Bengaluru, Karnataka",
+   "flood_week": "2022-09-01",
+   "control_week": "2023-02-01",
+   "flood": {
+    "level": "moderate",
+    "score": 2,
+    "rain": 0,
+    "river": 2,
+    "wettest_mm": 12.7,
+    "wettest_day": "2022-09-06",
+    "river_peak": 22.1,
+    "river_typical": 7.7,
+    "reasons": [
+     "nearby river forecast to reach 22 cubic metres per second, against a typical 8"
+    ],
+    "river_note": null
+   },
+   "control": {
+    "level": "none",
+    "score": 0,
+    "rain": 0,
+    "river": 0,
+    "wettest_mm": 0.0,
+    "wettest_day": "2023-02-01",
+    "river_peak": 6.9,
+    "river_typical": 7.7,
+    "reasons": [
+     "no heavy rain and no unusual river levels in the forecast"
+    ],
+    "river_note": null
+   }
+  },
+  {
+   "event": "Himachal floods, Jul 2023",
+   "place": "Mandi, Himachal Pradesh",
+   "flood_week": "2023-07-07",
+   "control_week": "2023-11-20",
+   "flood": {
+    "level": "high",
+    "score": 3,
+    "rain": 3,
+    "river": 2,
+    "wettest_mm": 86.8,
+    "wettest_day": "2023-07-09",
+    "river_peak": 484.3,
+    "river_typical": 119.8,
+    "reasons": [
+     "heavy rain forecast on 2023-07-09 (87 mm)",
+     "nearby river forecast to reach 484 cubic metres per second, against a typical 120"
+    ],
+    "river_note": null
+   },
+   "control": {
+    "level": "none",
+    "score": 0,
+    "rain": 0,
+    "river": 0,
+    "wettest_mm": 0.0,
+    "wettest_day": "2023-11-20",
+    "river_peak": 171.6,
+    "river_typical": 119.8,
+    "reasons": [
+     "no heavy rain and no unusual river levels in the forecast"
+    ],
+    "river_note": null
+   }
+  },
+  {
+   "event": "Cyclone Michaung, Dec 2023",
+   "place": "Chennai, Tamil Nadu",
+   "flood_week": "2023-12-01",
+   "control_week": "2024-03-01",
+   "flood": {
+    "level": "severe",
+    "score": 4,
+    "rain": 4,
+    "river": 4,
+    "wettest_mm": 255.8,
+    "wettest_day": "2023-12-04",
+    "river_peak": 694.0,
+    "river_typical": 3.7,
+    "reasons": [
+     "extremely heavy rain forecast on 2023-12-04 (256 mm)",
+     "nearby river forecast to reach 694 cubic metres per second, against a typical 4"
+    ],
+    "river_note": null
+   },
+   "control": {
+    "level": "none",
+    "score": 0,
+    "rain": 0,
+    "river": 0,
+    "wettest_mm": 0.1,
+    "wettest_day": "2024-03-04",
+    "river_peak": 1.8,
+    "river_typical": 3.8,
+    "reasons": [
+     "no heavy rain and no unusual river levels in the forecast"
+    ],
+    "river_note": null
+   }
+  },
+  {
+   "event": "Wayanad landslides, Jul 2024",
+   "place": "Wayanad, Kerala",
+   "flood_week": "2024-07-26",
+   "control_week": "2025-01-20",
+   "flood": {
+    "level": "moderate",
+    "score": 2,
+    "rain": 2,
+    "river": 2,
+    "wettest_mm": 55.3,
+    "wettest_day": "2024-07-30",
+    "river_peak": 439.6,
+    "river_typical": 33.4,
+    "reasons": [
+     "rather heavy rain forecast on 2024-07-30 (55 mm)",
+     "nearby river forecast to reach 440 cubic metres per second, against a typical 33"
+    ],
+    "river_note": null
+   },
+   "control": {
+    "level": "none",
+    "score": 0,
+    "rain": 0,
+    "river": 0,
+    "wettest_mm": 0.0,
+    "wettest_day": "2025-01-20",
+    "river_peak": 9.8,
+    "river_typical": 31.9,
+    "reasons": [
+     "no heavy rain and no unusual river levels in the forecast"
+    ],
+    "river_note": null
+   }
+  },
+  {
+   "event": "Vijayawada floods, Sep 2024",
+   "place": "Vijayawada, Andhra Pradesh",
+   "flood_week": "2024-08-29",
+   "control_week": "2025-02-01",
+   "flood": {
+    "level": "severe",
+    "score": 4,
+    "rain": 4,
+    "river": 2,
+    "wettest_mm": 186.0,
+    "wettest_day": "2024-08-31",
+    "river_peak": 10255.5,
+    "river_typical": 312.3,
+    "reasons": [
+     "very heavy rain forecast on 2024-08-31 (186 mm)",
+     "nearby river forecast to reach 10256 cubic metres per second, against a typical 312"
+    ],
+    "river_note": null
+   },
+   "control": {
+    "level": "none",
+    "score": 0,
+    "rain": 0,
+    "river": 0,
+    "wettest_mm": 0.1,
+    "wettest_day": "2025-02-01",
+    "river_peak": 247.3,
+    "river_typical": 313.1,
+    "reasons": [
+     "no heavy rain and no unusual river levels in the forecast"
+    ],
+    "river_note": null
+   }
+  }
+ ]
+}

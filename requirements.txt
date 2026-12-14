@@ -1,0 +1,9 @@
+fastapi==0.168.0
+google-genai==3.9.0
+httpx==0.29.0
+pytest==9.2.0
+python-dotenv==1.2.4
+python-multipart==0.0.34
+twilio==9.14.0
+uvicorn==0.56.0
+websockets==17.4

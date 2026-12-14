@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FloodLine · live calls</title>
+<style>
+  :root {
+    --bg: #0b1220; --panel: #111a2e; --line: #1e2a44; --text: #e6edf7; --muted: #8b9bb8;
+    --accent: #38bdf8; --caller: #1e3a5f; --agent: #16243d;
+    --l0: #22c55e; --l1: #a3e635; --l2: #facc15; --l3: #fb923c; --l4: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 22px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: .2px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+  .dot.live { background: var(--l0); box-shadow: 0 0 0 4px #22c55e33; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  main { display: grid; grid-template-columns: 220px 1fr 340px; height: calc(100vh - 55px); }
+  aside, section { overflow-y: auto; padding: 16px; }
+  aside { border-right: 1px solid var(--line); }
+  #risk { border-left: 1px solid var(--line); border-right: 0; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 0 0 10px; }
+  .call { padding: 10px; border-radius: 8px; cursor: pointer; margin-bottom: 6px; border: 1px solid transparent; }
+  .call:hover { background: var(--panel); }
+  .call.sel { background: var(--panel); border-color: var(--line); }
+  .call small { color: var(--muted); display: block; }
+  .msg { max-width: 78%; padding: 10px 14px; border-radius: 14px; margin: 8px 0; white-space: pre-wrap; }
+  .msg.caller { background: var(--caller); margin-left: auto; border-bottom-right-radius: 4px; }
+  .msg.agent { background: var(--agent); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .who { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+  .ev { font-size: 12px; color: var(--muted); margin: 6px 0; padding: 6px 10px; border-left: 2px solid var(--line); }
+  .ev.tool { border-color: var(--accent); }
+  .ev.err { border-color: var(--l4); color: #fca5a5; }
+  .ev b { color: var(--text); font-weight: 600; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .level { font-size: 28px; font-weight: 700; text-transform: uppercase; }
+  .meter { display: flex; gap: 4px; margin: 10px 0; }
+  .meter span { flex: 1; height: 8px; border-radius: 4px; background: var(--line); }
+  .kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 13px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  .bars { display: flex; align-items: flex-end; gap: 6px; height: 90px; margin-top: 8px; }
+  .bars div { flex: 1; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 2px; position: relative; }
+  .bars small { position: absolute; bottom: -18px; left: 0; right: 0; text-align: center; font-size: 10px; color: var(--muted); }
+  .empty { color: var(--muted); text-align: center; margin-top: 30vh; }
+  .replay { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .5px; color: #0b1220;
+            background: var(--l2); border-radius: 4px; padding: 2px 8px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="dot" id="live"></div>
+  <h1>FloodLine</h1>
+  <span class="sub">live calls · Twilio ConversationRelay · Gemini · Open-Meteo</span>
+</header>
+<main>
+  <aside><h2>Calls</h2><div id="calls"></div></aside>
+  <section id="feed"><div class="empty">Waiting for a call…</div></section>
+  <aside id="risk"><h2>Latest assessment</h2><div id="card"><div class="ev">No area checked yet.</div></div></aside>
+</main>
+<script>
+const params = new URLSearchParams(location.search);
+const calls = new Map();   // id -> {events: [], started, from}
+let selected = null;
+const colors = ["--l0","--l1","--l2","--l3","--l4"].map(v => getComputedStyle(document.documentElement).getPropertyValue(v));
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function renderCalls() {
+  const box = document.getElementById("calls"); box.replaceChildren();
+  [...calls.entries()].reverse().forEach(([id, c]) => {
+    const d = el("div", "call" + (id === selected ? " sel" : ""));
+    d.append(el("div", null, "Call " + id), el("small", null, (c.from || "") + (c.ended ? " · ended" : " · live")));
+    d.onclick = () => { selected = id; renderCalls(); renderFeed(); };
+    box.append(d);
+  });
+}
+
+function renderFeed() {
+  const feed = document.getElementById("feed"); feed.replaceChildren();
+  const c = calls.get(selected);
+  if (!c) { feed.append(el("div", "empty", "Waiting for a call…")); return; }
+  for (const ev of c.events) {
+    if (ev.kind === "caller" || ev.kind === "agent") {
+      const m = el("div", "msg " + ev.kind);
+      m.append(el("div", "who", ev.kind === "caller" ? "Caller" : "FloodLine"), el("div", null, ev.text));
+      feed.append(m);
+    } else if (ev.kind === "tool") {
+      const e = el("div", "ev tool");
+      e.append(el("b", null, "⚙ " + ev.name), document.createTextNode(" " + JSON.stringify(ev.args) + " · " + ev.ms + " ms" + (ev.ok ? "" : " · failed")));
+      feed.append(e);
+    } else if (ev.kind === "llm") {
+      feed.append(el("div", "ev", "Gemini · " + ev.ms + " ms" + (ev.tools.length ? " · asked for " + ev.tools.join(", ") : "")));
+    } else if (ev.kind === "error") {
+      feed.append(el("div", "ev err", "Error: " + ev.text));
+    } else {
+      const label = {start: "Call started from " + ev.from, interrupt: "Caller interrupted after: “" + ev.heard + "”",
+                     language: "Language switched to " + ev.name, end: "Agent ended the call", hangup: "Call closed"}[ev.kind];
+      if (label) feed.append(el("div", "ev", label));
+    }
+  }
+  feed.scrollTop = feed.scrollHeight;
+}
+
+function renderRisk(r) {
+  const card = document.getElementById("card"); card.replaceChildren();
+  const lvl = r.risk_score_0_to_4 ?? 0;
+  const c = el("div", "card");
+  if (r.replay_of_week_starting) {
+    const b = el("div", "replay", "REPLAY · week of " + r.replay_of_week_starting + " · recorded weather");
+    c.append(b);
+  }
+  c.append(el("div", "who", r.place));
+  const L = el("div", "level", r.risk_level); L.style.color = colors[lvl]; c.append(L);
+  const meter = el("div", "meter");
+  for (let i = 0; i < 5; i++) { const s = el("span"); if (i <= lvl) s.style.background = colors[lvl]; meter.append(s); }
+  c.append(meter);
+  (r.reasons || []).forEach(x => c.append(el("div", null, "• " + x)));
+  card.append(c);
+
+  const kv = el("div", "card"); const g = el("div", "kv");
+  const rows = [["Wettest day", r.wettest_day ? r.wettest_day + " · " + r.wettest_day_mm + " mm" : "–"],
+                ["Rain, 7 days", (r.rain_total_next_days_mm ?? "–") + " mm"],
+                ["River peak", r.river_peak_m3s != null ? r.river_peak_m3s + " m³/s" : "no river nearby"],
+                ["River typical", r.river_typical_m3s != null ? r.river_typical_m3s + " m³/s" : "–"],
+                ["5-year max", r.river_5yr_max_m3s != null ? r.river_5yr_max_m3s + " m³/s" : "–"],
+                ["Trend", r.river_trend || "–"]];
+  rows.forEach(([k, v]) => g.append(el("div", null, k), el("div", null, String(v))));
+  kv.append(el("h2", null, "Evidence"), g); card.append(kv);
+  card.append(el("div", "ev", "Source: " + (r.data_source || "Open-Meteo")));
+}
+
+function onEvent(ev) {
+  if (!calls.has(ev.call)) { calls.set(ev.call, {events: [], from: ""}); if (!selected || calls.get(selected)?.ended) selected = ev.call; }
+  const c = calls.get(ev.call);
+  if (ev.kind === "start") c.from = ev.from;
+  if (ev.kind === "hangup") c.ended = true;
+  c.events.push(ev);
+  if (ev.kind === "tool" && ev.name === "check_flood_risk" && ev.ok) renderRisk(ev.result);
+  renderCalls(); if (ev.call === selected) renderFeed();
+}
+
+const es = new EventSource("/events?token=" + encodeURIComponent(params.get("token") || ""));
+es.onopen = () => document.getElementById("live").classList.add("live");
+es.onerror = () => document.getElementById("live").classList.remove("live");
+es.onmessage = m => onEvent(JSON.parse(m.data));
+</script>
+</body>
+</html>
