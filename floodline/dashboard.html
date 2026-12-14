@@ -72,7 +72,7 @@ function renderCalls() {
   [...calls.entries()].reverse().forEach(([id, c]) => {
     const d = el("div", "call" + (id === selected ? " sel" : ""));
     d.append(el("div", null, "Call " + id), el("small", null, (c.from || "") + (c.ended ? " · ended" : " · live")));
-    d.onclick = () => { selected = id; renderCalls(); renderFeed(); };
+    d.onclick = () => { selected = id; renderCalls(); renderFeed(); renderRisk(calls.get(id).risk); };
     box.append(d);
   });
 }
@@ -92,6 +92,10 @@ function renderFeed() {
       feed.append(e);
     } else if (ev.kind === "llm") {
       feed.append(el("div", "ev", "Gemini · " + ev.ms + " ms" + (ev.tools.length ? " · asked for " + ev.tools.join(", ") : "")));
+    } else if (ev.kind === "safety") {
+      const e = el("div", "ev err"); e.style.color = "#fde68a"; e.style.borderColor = "#facc15";
+      e.textContent = "🛟 Safety rule: emergency words heard, 112 spoken before the model";
+      feed.append(e);
     } else if (ev.kind === "error") {
       feed.append(el("div", "ev err", "Error: " + ev.text));
     } else {
@@ -105,6 +109,7 @@ function renderFeed() {
 
 function renderRisk(r) {
   const card = document.getElementById("card"); card.replaceChildren();
+  if (!r) { card.append(el("div", "ev", "No area checked on this call yet.")); return; }
   const lvl = r.risk_score_0_to_4 ?? 0;
   const c = el("div", "card");
   if (r.replay_of_week_starting) {
@@ -132,13 +137,18 @@ function renderRisk(r) {
 }
 
 function onEvent(ev) {
-  if (!calls.has(ev.call)) { calls.set(ev.call, {events: [], from: ""}); if (!selected || calls.get(selected)?.ended) selected = ev.call; }
+  let switched = false;
+  if (!calls.has(ev.call)) {
+    calls.set(ev.call, {events: [], from: "", risk: null});
+    if (!selected || calls.get(selected)?.ended) { selected = ev.call; switched = true; }
+  }
   const c = calls.get(ev.call);
   if (ev.kind === "start") c.from = ev.from;
   if (ev.kind === "hangup") c.ended = true;
   c.events.push(ev);
-  if (ev.kind === "tool" && ev.name === "check_flood_risk" && ev.ok) renderRisk(ev.result);
-  renderCalls(); if (ev.call === selected) renderFeed();
+  if (ev.kind === "tool" && ev.name === "check_flood_risk" && ev.ok) c.risk = ev.result;
+  renderCalls();
+  if (ev.call === selected) { renderFeed(); if (switched || ev.kind === "tool") renderRisk(c.risk); }
 }
 
 const es = new EventSource("/events?token=" + encodeURIComponent(params.get("token") || ""));

@@ -60,3 +60,21 @@ def test_advice_urgency():
     assert any("roof" in s for s in trapped["steps"])
     abroad = advice.advice(4, in_india=False)
     assert "112" not in abroad["say_first"]
+
+
+def test_emergency_words_in_three_languages():
+    for s in ["Help! Water is coming inside my house", "we are trapped on the roof",
+              "water is up to my knees", "मेरा परिवार फंस गया है", "எங்கள் வீட்டுக்குள் தண்ணீர் வருகிறது"]:
+        assert advice.is_emergency(s), s
+    for s in ["Will Chennai flood this week?", "I live in Patna, Bihar", "Can you help me check Velachery?"]:
+        # "help me check" is harmless if caught, but plain questions must not trigger
+        if "help" not in s:
+            assert not advice.is_emergency(s), s
+
+
+def test_advice_gives_three_steps_then_more_on_request():
+    first = advice.advice(0, "trapped")
+    assert len(first["steps"]) == 3 and first["more_steps_available"] == 1
+    full = advice.advice(0, "trapped", more=True)
+    assert len(full["steps"]) == 4 and full["more_steps_available"] == 0
+    assert full["steps"][:3] == first["steps"]

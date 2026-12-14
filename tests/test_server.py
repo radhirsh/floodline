@@ -149,6 +149,41 @@ async def _no_sleep(*_a, **_k):
     return None
 
 
+def test_caller_in_danger_hears_112_before_the_model(app, monkeypatch):
+    brain = ScriptedBrain([
+        [chunk(types.Part(function_call=types.FunctionCall(
+            name="safety_advice", args={"risk_score": 4, "situation": "trapped"})))],
+        [chunk(types.Part(text="Move to the highest floor or the roof."))],
+    ])
+    monkeypatch.setattr(server, "brain", brain)
+    with app.websocket_connect("/ws") as ws:
+        ws.send_json(setup_msg())
+        ws.send_json({"type": "prompt", "voicePrompt": "Help! Water is coming inside my house, it's up to my knees",
+                      "last": True})
+        msgs = read_until_last(ws)
+    assert "112" in msgs[0]["token"] and msgs[0]["last"] is False
+    assert msgs[-1]["token"].startswith("Move to the highest floor")
+    # The model was told the 112 line was already spoken.
+    sent = brain.seen[0][1]
+    assert any(p.text and "112" in p.text for c in sent if c.role == "model" for p in c.parts)
+    assert any(e["kind"] == "safety" for e in server.recent)
+
+
+def test_model_going_quiet_after_a_tool_gets_one_nudge(app, monkeypatch):
+    brain = ScriptedBrain([
+        [chunk(types.Part(function_call=types.FunctionCall(name="check_flood_risk", args={"place": "Chennai"})))],
+        [],                                             # silence after the tool result
+        [chunk(types.Part(text="Severe flood risk in Chennai."))],
+    ])
+    monkeypatch.setattr(server, "brain", brain)
+    with app.websocket_connect("/ws") as ws:
+        ws.send_json(setup_msg())
+        ws.send_json({"type": "prompt", "voicePrompt": "Will Chennai flood?", "last": True})
+        msgs = read_until_last(ws)
+    assert msgs[-1]["token"] == "Severe flood risk in Chennai."
+    assert len(brain.seen) == 3
+
+
 def test_repair_history_answers_dangling_tool_calls():
     h = [types.Content(role="user", parts=[types.Part(text="hi")]),
          types.Content(role="model", parts=[types.Part(function_call=types.FunctionCall(name="check_flood_risk", args={}))])]

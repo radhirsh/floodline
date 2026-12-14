@@ -20,18 +20,19 @@ SYSTEM = """You are FloodLine, a phone hotline that tells callers their flood ri
 Callers may be scared, outdoors, on a basic phone, with a bad line. Everything you write is spoken aloud.
 
 How to speak:
-- Reply in {language} only. Short sentences. At most four sentences per turn unless giving safety steps.
+- Reply in {language} only. Short sentences. Keep every turn under about 60 words: a frightened caller cannot hold more.
+- From safety_advice, say say_first if present, then the steps it returns. If more_steps_available is above zero, offer more steps or a text message.
 - No lists, symbols, markdown or emoji. Say numbers as words a listener can follow ("about ninety millimetres").
 - Say dates as weekdays ("on Wednesday"), not as numbers. Today is {today}.
 
 What to do:
-- If the caller says someone is in danger now (trapped, water rising inside, someone swept away), immediately tell them to call 112, then call safety_advice with situation "trapped". Do this before anything else.
+- If the caller says someone is in danger now (trapped, water rising inside, someone swept away), FloodLine has already told them to call 112. Call safety_advice with situation "trapped" straight away and give the steps. Nothing else first.
 - Otherwise, find out where they are. A town or neighbourhood plus district or state is enough. Ask once if it is unclear.
 - Call check_flood_risk. Never guess or invent rainfall, river levels or risk. If the tool fails, say so honestly.
-- Tell them the risk using the say_it_as words, the main reason, and the day it peaks. If there is a nearby river, say whether it is below, near or above normal. Then call safety_advice for that level and give the steps, plus say_first and say_last when present.
+- Tell them the risk using the say_it_as words, the main reason, and the day it peaks. If there is a nearby river, say whether it is below, near or above normal. Then call safety_advice for that level.
 - Safety steps come only from safety_advice, never from your own knowledge. For any follow-up safety question ("what should my family do", "should we leave", "I am driving"), call safety_advice again with the best-fitting situation: evacuating, driving, after_flood, trapped or general.
 - Do not repeat what you already said in this call. Each fact once.
-- Mention once per call that this is a forecast and they should follow official IMD and state disaster authority warnings.
+- Once per call, briefly: follow official IMD and state disaster authority warnings.
 - If they ask for the summary by text message, call text_me_summary.
 - If they ask to speak another language (English, Hindi or Tamil), call set_language.
 - When they are done, say a short goodbye and call end_call.
@@ -58,6 +59,7 @@ TOOLS = types.Tool(function_declarations=[
             "properties": {
                 "risk_score": {"type": "integer", "description": "0 none, 1 low, 2 moderate, 3 high, 4 severe."},
                 "situation": {"type": "string", "enum": ["general", "trapped", "driving", "evacuating", "after_flood"]},
+                "more": {"type": "boolean", "description": "True only when the caller asks for more steps."},
             },
             "required": ["risk_score"],
         },
@@ -94,6 +96,7 @@ class Call:
     history: list[types.Content] = field(default_factory=list)
     last_assessment: dict | None = None
     ending: bool = False
+    warned: bool = False  # the server has already said "call 112" on this call
 
 
 class Brain:
@@ -131,15 +134,23 @@ class Agent:
         today = rd.strftime("%A, %d %B %Y") if rd else time.strftime("%A, %d %B %Y")
         text = SYSTEM.format(language=LANGS.get(self.call.lang, "English"), today=today)
         if rd:
-            text += (f"\nREPLAY MODE: this line is replaying the week of {today} from recorded weather. "
-                     "Say so once, early, in one short sentence, so nobody mistakes it for a live forecast. "
+            text += (f"\nREPLAY MODE: this line replays the week of {today} from recorded weather. "
+                     "The greeting already told the caller, so do not announce it again. "
                      "Describe the rain as recorded that week, not as a forecast.\n")
         return text
 
-    async def respond(self, user_text: str) -> AsyncIterator[str]:
+    async def respond(self, user_text: str, already_said: str | None = None) -> AsyncIterator[str]:
+        """Yield text to speak. already_said: a line the server spoke first (the 112 line)."""
         self.call.history.append(types.Content(role="user", parts=[types.Part(text=user_text)]))
         await self.emit("caller", {"text": user_text})
-        for _round in range(5):
+        if already_said:
+            await self.emit("safety", {"text": "emergency words heard: 112 spoken before the model"})
+            await self.emit("agent", {"text": already_said})
+            self.call.history.append(types.Content(role="model", parts=[types.Part(text=already_said)]))
+            self.call.history.append(types.Content(role="user", parts=[types.Part(
+                text="(FloodLine already said that. Continue now with the safety steps.)")]))
+        nudged = False
+        for _round in range(6):
             parts: list[types.Part] = []
             calls: list[types.FunctionCall] = []
             spoken = []
@@ -162,6 +173,14 @@ class Agent:
             if spoken:
                 await self.emit("agent", {"text": "".join(spoken)})
             if not calls:
+                after_tool = len(self.call.history) >= 2 and any(
+                    p.function_response for p in (self.call.history[-1 if not parts else -2].parts or []))
+                if not spoken and after_tool and not nudged and not self.call.ending:
+                    # The model went quiet after a tool result: one nudge to finish the answer.
+                    nudged = True
+                    self.call.history.append(types.Content(role="user", parts=[types.Part(
+                        text="(Now tell the caller the result and the steps.)")]))
+                    continue
                 return
             responses = []
             for fc in calls:
@@ -196,7 +215,12 @@ class Agent:
             return d
         if name == "safety_advice":
             in_india = (self.call.last_assessment or {}).get("country", "India") == "India"
-            return advice_mod.advice(args.get("risk_score", 0), args.get("situation"), in_india)
+            result = advice_mod.advice(args.get("risk_score", 0), args.get("situation"), in_india,
+                                       more=bool(args.get("more")))
+            if self.call.warned and result.get("say_first"):
+                # 112 was already spoken by the server this call; keep only the helpline.
+                result["say_first"] = "Your state disaster helpline is 1070." if in_india else None
+            return result
         if name == "text_me_summary":
             if not self.send_sms or not self.call.caller:
                 return {"error": "text messages are not available on this line"}

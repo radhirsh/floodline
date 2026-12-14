@@ -16,7 +16,9 @@ from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconn
 from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from google.genai import types
 
+from .advice import EMERGENCY_LINE, is_emergency
 from .agent import Agent, Brain, Call, LANGS, dumps
+from .data import replay_date
 
 load_dotenv()
 log = logging.getLogger("floodline")
@@ -30,7 +32,10 @@ ALLOW_UNSIGNED = (os.environ.get("ALLOW_UNSIGNED") == "1"
                   and PUBLIC_HOST.split(":")[0] in ("localhost", "127.0.0.1"))
 DASHBOARD_TOKEN = os.environ.get("DASHBOARD_TOKEN") or secrets.token_urlsafe(16)
 
-GREETING = ("Welcome to FloodLine. Tell me the town or area you want to check, and your state. "
+def greeting() -> str:
+    rd = replay_date()
+    replay = f"This line is replaying {rd:%B %Y} with recorded weather. " if rd else ""
+    return (f"Welcome to FloodLine. {replay}Tell me the town or area you want to check, and your state. "
             "For Hindi, press 2. For Tamil, press 3.")
 SWITCHED = {
     "en-IN": "Okay, English. Tell me your town and state.",
@@ -94,7 +99,7 @@ async def twiml(request: Request):
         '<?xml version="1.0" encoding="UTF-8"?><Response>'
         f'<Connect action={quoteattr(f"https://{PUBLIC_HOST}/connect-action")}>'
         f'<ConversationRelay url={quoteattr(f"wss://{PUBLIC_HOST}/ws")} '
-        f'welcomeGreeting={quoteattr(GREETING)} language="en-IN" '
+        f'welcomeGreeting={quoteattr(greeting())} language="en-IN" '
         'dtmfDetection="true" interruptible="any">'
         f"{langs}</ConversationRelay></Connect></Response>"
     )
@@ -196,9 +201,15 @@ class Session:
         await self.emit("agent", {"text": text})
 
     async def reply(self, user_text: str):
-        spoken, pending = [], None
+        spoken, pending, first = [], None, None
+        if is_emergency(user_text) and not self.call.warned:
+            # Deterministic: the emergency number is the first thing a caller in danger hears.
+            self.call.warned = True
+            first = EMERGENCY_LINE.get(self.call.lang, EMERGENCY_LINE["en-IN"])
+            pending = first + " "
+            spoken.append(pending)
         try:
-            async for tok in self.agent.respond(user_text):
+            async for tok in self.agent.respond(user_text, already_said=first):
                 if pending is not None:
                     await self.send({"type": "text", "token": pending, "last": False})
                 pending = tok
